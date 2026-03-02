@@ -1,0 +1,123 @@
+<!DOCTYPE html><html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1.0" />
+<title>茶葉クリッカー完全版</title>
+<style>
+body{font-family:sans-serif;text-align:center;background:#f3ffe8;margin:0}
+#wrap{padding:20px;max-width:900px;margin:auto}
+button{padding:10px 16px;margin:6px;font-size:16px}
+#leaf{font-size:90px;cursor:pointer;transition:.1s;display:inline-block}
+#leaf:active{transform:scale(1.2)}
+#log{height:120px;overflow:auto;background:#fff;border:1px solid #ccc;padding:6px}
+.leafFx{position:fixed;font-size:24px;pointer-events:none;animation:fly 1s linear forwards}
+@keyframes fly{to{transform:translateY(-120px);opacity:0}}
+</style>
+</head>
+<body>
+<div id="wrap">
+<h1>🍃 茶葉クリッカー 完全版</h1>
+<div style="color:#666;margin-bottom:10px">Version 1.9.0</div>
+<button onclick="togglePatch()">📜 更新ログ</button>
+<div id="patch" style="display:none;background:#fff;border:1px solid #ccc;padding:10px;margin:10px 0;text-align:left"></div>
+<div id="leaf">🌿</div>
+<h2 id="count">0</h2>
+<div id="rate"></div>
+<div id="clickPower"></div><h3>🏭 自動生産</h3>
+<div id="shops"></div><h3>⭐ アップグレード</h3>
+<div id="upgradeShop"></div><h3>✨ 転生</h3>
+<button onclick="rebirth()">転生する</button>
+<div id="rebirthInfo"></div><h3>🏆 実績</h3>
+<div id="achievementsPanel"></div><h3>📜 ログ</h3>
+<div id="log"><h3>📊 統計</h3>
+<div id="stats"></div>
+</div>
+</div>
+<script>
+const PATCH_NOTES=`
+【v1.9.0】
+・更新ログ表示機能追加
+・アップグレードUI改善【v1.8.0】 ・アップグレードシステム追加
+
+【v1.7.0】 ・実績達成率ブースト追加
+
+【v1.6.0】 ・統計画面追加
+
+【v1.5.0】 ・オフライン収益実装
+
+【v1.4.0】 ・天候システム実装 `
+
+function togglePatch(){ const el=document.getElementById("patch") el.style.display=el.style.display==="none"?"block":"none" el.innerText=PATCH_NOTES }
+
+let leaf=0 let totalLeaf=0 let rebirthCount=0 let bonus=1 let playTime=0 let last=Date.now()
+
+const SAVE_KEY="tea_clicker_save_v2"
+
+// 🌤 天候 const weathers=[ {name:"☀️ 晴れ",mult:1}, {name:"🌧 雨",mult:2}, {name:"🌩 嵐",mult:3}, {name:"🌫 霧",mult:0.5} ] let weather=weathers[0]
+
+function changeWeather(){ weather=weathers[Math.floor(Math.random()*weathers.length)] addLog("天候変化: "+weather.name) } setInterval(changeWeather,20000)
+
+// ⭐ アップグレード const upgrades=[ {name:"高級肥料",cost:500,bought:false,effect:()=>bonus*=1.5}, {name:"自動収穫AI",cost:2000,bought:false,effect:()=>buildings.forEach(b=>b.rate*=1.5)}, {name:"品種改良",cost:5000,bought:false,effect:()=>bonus*=2} ]
+
+const buildings=[ {name:"茶畑",cost:10,rate:0.1,owned:0}, {name:"製茶工場",cost:100,rate:1,owned:0}, {name:"自動収穫ドローン",cost:1000,rate:8,owned:0}, {name:"AI茶園",cost:10000,rate:50,owned:0} ]
+
+const achievements=[ {time:3600,text:"そんなに面白い？"}, {time:18000,text:"お茶好き"}, {time:36000,text:"お茶農家"}, {time:360000,text:"暇人？"} ]
+
+let unlocked={}
+
+function format(n){ const units=["","万","億","兆","京"] let i=0 while(n>=10000&&i<units.length-1){n/=10000;i++} return n.toFixed(2)+units[i] }
+
+function addLog(t){ const d=document.createElement("div") d.textContent=t log.prepend(d) }
+
+function getRate(){ let r=0 buildings.forEach(b=>r+=b.rateb.owned) return rbonusweather.mult(1+(Object.keys(unlocked).length/achievements.length)) let r=0 buildings.forEach(b=>r+=b.rateb.owned) return rbonus*weather.mult }
+
+function buy(i){ let b=buildings[i] if(leaf>=b.cost){ leaf-=b.cost b.owned++ b.cost*=1.15 update() } }
+
+function rebirth(){ let need=1000*Math.pow(1.2,rebirthCount) if(leaf<need) return
+
+let over=leaf-need let extra=1+(over0.0001) bonus=extra rebirthCount++
+
+leaf=0 buildings.forEach(b=>{b.owned=0;b.cost=Math.round(b.cost/1.15)})
+
+addLog("転生！ボーナス×"+extra.toFixed(2)) update() }
+
+function update(){
+
+// upgrades upgradeShop.innerHTML="" upgrades.forEach((u,i)=>{ let btn=document.createElement("button") btn.textContent=u.bought?"購入済: "+u.name:${u.name} (${format(u.cost)}) btn.disabled=u.bought btn.onclick=()=>{ if(leaf>=u.cost && !u.bought){ leaf-=u.cost u.bought=true u.effect() addLog("アップグレード取得: "+u.name) update() } } upgradeShop.appendChild(btn) })
+
+// 実績パネル let unlockedCount=Object.keys(unlocked).length let totalAch=achievements.length let achRate= totalAch? (unlockedCount/totalAch):0
+
+// 達成率ブースト let achBoost=1+achRate bonusDisplayBoost=achBoost
+
+achievementsPanel.innerHTML=<b>達成率: ${(achRate*100).toFixed(1)}% | ブースト×${achBoost.toFixed(2)}</b><hr> achievementsPanel.innerHTML="" achievements.forEach(a=>{ const div=document.createElement("div") if(unlocked[a.text]){ div.textContent="🏆 "+a.text }else{ div.textContent="🔒 ???" div.style.opacity=0.4 } achievementsPanel.appendChild(div) })
+
+// stats stats.innerHTML=総収穫量: ${format(totalLeaf)}<br> プレイ時間: ${(playTime/3600).toFixed(1)} 時間<br> 転生回数: ${rebirthCount}<br> 現在ボーナス: ×${bonus.toFixed(2)}; count.textContent=format(leaf) rate.textContent="生産/秒: "+getRate().toFixed(1)+" | 天候:"+weather.name
+
+shops.innerHTML="" buildings.forEach((b,i)=>{ let btn=document.createElement("button") btn.textContent=${b.name} (${b.owned}) 購入:${format(b.cost)} btn.onclick=()=>buy(i) shops.appendChild(btn) })
+
+let need=1000*Math.pow(1.2,rebirthCount) rebirthInfo.textContent="必要: "+format(need)+" | ボーナス×"+bonus.toFixed(2) }
+
+function save(){ const data={leaf,bonus,rebirthCount,playTime,buildings,unlocked,weather,lastSave:Date.now()} localStorage.setItem(SAVE_KEY,JSON.stringify(data)) }
+
+function load(){ const s=localStorage.getItem(SAVE_KEY) if(!s) return const d=JSON.parse(s)
+
+// 🔥 オフライン収益 if(d.lastSave){ const diff=(Date.now()-d.lastSave)/1000 let offlineGain=diff*getRate() leaf+=offlineGain addLog("オフライン収益 +"+format(offlineGain)) }
+
+leaf=d.leaf||leaf bonus=d.bonus||1 rebirthCount=d.rebirthCount||0 playTime=d.playTime||0 weather=d.weather||weather Object.assign(unlocked,d.unlocked||{}) d.buildings?.forEach((b,i)=>Object.assign(buildings[i],b)) }
+
+function tick(){ let now=Date.now() let dt=(now-last)/1000 last=now
+
+leaf+=getRate()*dt totalLeaf+=getRate()*dt playTime+=dt
+
+achievements.forEach(a=>{ if(!unlocked[a.text] && playTime>=a.time){ unlocked[a.text]=true let d=document.createElement("div") d.textContent="🏆 "+a.text achievementsEl.appendChild(d) addLog("実績解除: "+a.text) } })
+
+update() save() requestAnimationFrame(tick) }
+
+const leafEl=document.getElementById("leaf") const count=document.getElementById("count") const rate=document.getElementById("rate") const shops=document.getElementById("shops") const rebirthInfo=document.getElementById("rebirthInfo") const achievementsEl=document.getElementById("achievements") const log=document.getElementById("log") const upgradeShop=document.getElementById("upgradeShop") const stats=document.getElementById("stats") const achievementsPanel=document.getElementById("achievementsPanel")
+
+leafEl.onclick=()=>{ let gain=1*bonus leaf+=gain leaf+=getRate()*0.2 totalLeaf+=gain update() } }
+
+load() update() tick() </script>
+
+</body>
+</html>
